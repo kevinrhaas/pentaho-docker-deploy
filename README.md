@@ -640,6 +640,27 @@ Individual scripts log to stdout/stderr and can be redirected:
 
 ## Contributing
 
+### Repository Structure
+
+```
+pentaho-docker-deploy/
+├── 01-create-pentaho-ec2.sh          # EC2 provisioning
+├── 02-download-pentaho-files.sh      # File transfer and setup  
+├── 03-build-pentaho-containers.sh    # Container building
+├── 04-deploy-pentaho.sh              # Container deployment
+├── full-deployment.sh                # Automated full deployment
+├── pentaho-deployment-sample.env     # Sample configuration
+├── pentaho-downloads/                # Pentaho installation files
+├── logs/                             # Deployment logs
+└── experimental/                     # Experimental features (not production ready)
+    ├── monitor-pentaho.sh            # Real-time monitoring dashboard
+    ├── remote-monitor.sh             # Remote monitoring execution
+    ├── install-monitor.sh            # Monitoring setup utility
+    └── README.md                     # Experimental features documentation
+```
+
+**Note:** The `experimental/` directory contains proof-of-concept features that are not yet ready for production use. These are excluded from the main deployment workflow.
+
 ### Development Setup
 
 1. **Fork and clone the repository**

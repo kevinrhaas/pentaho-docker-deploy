@@ -8,6 +8,9 @@
 *.bak
 *~
 
+# Experimental features (not ready for production)
+experimental/
+
 # Environment files with sensitive data
 # Note: Keep only the sample template, ignore all actual environment files
 pentaho-deployment-*.env
