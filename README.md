@@ -105,7 +105,7 @@ You **must** have a valid Pentaho Enterprise Edition license file ready:
    nano pentaho-deployment-monkey.env
    ```
 
-3. **Configure these critical variables**:
+3. **Configure these critical variables in your env file from above**:
    ```bash
    # Example configuration (adjust for your environment):
    AWS_REGION=us-west-2
