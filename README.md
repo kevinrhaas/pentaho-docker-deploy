@@ -1,6 +1,6 @@
 # Pentaho Docker Deployment
 
-Automated deployment system for Pentaho Business Analytics Server using Docker containers on AWS EC2.
+Automated deployment system for Pentaho Business Analytics & Data Integration Server using Docker containers on AWS EC2.
 
 ## Table of Contents
 - [Overview](#overview)
@@ -15,7 +15,7 @@ Automated deployment system for Pentaho Business Analytics Server using Docker c
 
 ## Overview
 
-This repository provides a complete automation solution for deploying Pentaho Business Analytics Server in Docker containers on AWS EC2. The deployment process is broken into four logical steps that can be run individually or together.
+This repository provides a complete automation solution for deploying Pentaho Business Analytics & Data Integration Server in Docker containers on AWS EC2. The deployment process is broken into four logical steps that can be run individually or together.
 
 ### Key Features
 - ✅ **Automated EC2 provisioning** with proper security groups and storage
@@ -29,7 +29,7 @@ This repository provides a complete automation solution for deploying Pentaho Bu
 - ✅ **Clean configuration management** - separate input config from runtime state
 
 ### What You Get
-- Pentaho Business Analytics Server 10.2.0.0
+- Pentaho Business Analytics & Data Integration Server 10.2.0.0
 - PostgreSQL 15 database backend
 - Dockerized deployment for portability
 - Automated SSL/TLS ready configuration
