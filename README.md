@@ -44,7 +44,7 @@ This repository provides a complete automation solution for deploying Pentaho Bu
 - **Bash shell** (macOS/Linux/WSL)
 
 ### Required Files
-Before running the deployment, you need these Pentaho installation files in the `pentaho-downloads/` directory:
+Before running the deployment, you need Pentaho dock maker, server and plugin installation files in the `pentaho-downloads/` directory. This has been tested with:
 
 ```
 pentaho-downloads/
@@ -77,7 +77,7 @@ Download these from the [Pentaho Customer Support Portal](https://support.pentah
 
 You **must** have a valid Pentaho Enterprise Edition license file ready:
 - The license file will be installed manually through the Pentaho web interface after deployment
-- Keep your `.pentaho_license` file accessible on your local machine
+- Keep your `.pentaho_license` file or license server URL available
 - You'll install it through the Administration Console once Pentaho is running
 
 ### Environment Configuration Setup
@@ -152,10 +152,10 @@ You **must** have a valid Pentaho Enterprise Edition license file ready:
    ```
 
 3. **Add Pentaho files:**
-   Place the three required Pentaho zip files in the `pentaho-downloads/` directory.
+   Place the required Pentaho install zip files (dock maker, server, amy plugins) in the `pentaho-downloads/` directory.
 
 4. **Prepare your Pentaho license file:**
-   Have your `.pentaho_license` file ready for manual installation through the web interface.
+   Have your `.pentaho_license` file or pentaho server URL ready for manual installation through the web interface.
 
 5. **Run full deployment (fully automated, no prompts):**
    ```bash
@@ -184,25 +184,26 @@ Each environment requires a configuration file: `pentaho-deployment-{env}.env`
 **Example: pentaho-deployment-test.env**
 ```bash
 # AWS Configuration
-AWS_PROFILE="your-aws-profile"
-AWS_REGION="us-west-2" 
-INSTANCE_TYPE="t3.large"
-KEY_NAME="your-ssh-key-name"
-KEY_PATH="~/.ssh/your-key.pem"
+ENVIRONMENT=yourEnvNameHere ### e.g. test, dev
+AWS_PROFILE=yourAWSPofileNameHere ### your okta-aws profile name to use for authenticating
 
-# Network Configuration
-VPC_ID="vpc-xxxxxxxxx"
-SUBNET_ID="subnet-xxxxxxxxx"
-SECURITY_GROUP_NAME="pentaho-test-sg"
+# Key Configuration
+KEY_PATH=/Users/khaas/.ssh/pentaho+_se_keypair.pem
+KEY_NAME=pentaho+_se_keypair
 
-# EC2 Configuration
-EBS_VOLUME_SIZE=50
-SSH_USER="ubuntu"
-INSTANCE_NAME="pentaho-test-server"
+# AWS Infrastructure Configuration
+AWS_REGION=us-west-2
+INSTANCE_TYPE=t3.large
+AMI_ID=ami-0d70546e43a941d70  # Ubuntu 22.04 LTS AMI (us-west-2)
+EBS_VOLUME_SIZE=75
+VOLUME_TYPE=gp3
+SSH_USER=ubuntu  # ec2-user for Amazon Linux AMI, ubuntu for Ubuntu AMI
+PROJECT_NAME=pentaho-docker # name of the server
 
-# Pentaho Configuration
-PENTAHO_PORT=8081
-PENTAHO_VERSION="10.2.0.0-222"
+# VPC and Security Configuration  
+VPC_ID=vpc-095f761a169c10b8e
+SUBNET_ID=subnet-059321ee33ee549e7
+SECURITY_GROUP_ID=sg-020200447994fa148
 
 # Container Resource Limits (automatically applied during deployment)
 CONTAINER_CPU_LIMIT=1.5      # CPU cores per container (adjust based on instance type)
@@ -249,14 +250,11 @@ The deployment creates runtime state files (`*-runtime.state`) that contain:
 
 **Purpose:** Provisions AWS EC2 infrastructure for Pentaho deployment.
 
-**What it does:**
-- Creates optimized security group with required ports:
-  - SSH (22): Your IP only
-  - HTTP (80): Open for redirects  
-  - Pentaho (8081): Open for access
+**What it does by default:**
+- Uses optimized security group with open ports.
 - Launches EC2 instance with specified configuration
-- Attaches and mounts 50GB EBS volume for data storage
-- Configures Docker to use EBS volume (prevents disk full issues)
+- Attaches and mounts 75GB EBS volume for data storage
+- Configures Docker to use EBS volume
 - Updates system packages and installs dependencies
 - Creates runtime state file with connection details
 
@@ -267,7 +265,7 @@ The deployment creates runtime state files (`*-runtime.state`) that contain:
 ```
 
 **Key Features:**
-- Automatic security group creation with optimal settings
+- Includes security group with optimal settings
 - EBS volume mounting at `/mnt/pentaho-data`
 - Docker daemon configuration to use EBS volume
 - User data script for automated setup
@@ -280,10 +278,10 @@ The deployment creates runtime state files (`*-runtime.state`) that contain:
 **What it does:**
 - Installs Docker and docker-compose on EC2
 - Creates directory structure for Pentaho files
-- Uploads Pentaho installation files from local `pentaho-downloads/` directory:
+- Uploads Pentaho installation files from local `pentaho-downloads/` directory. For example:
+  - `dock-maker-10.2.0.0-222-public.zip` (DockMaker Tool)
   - `pentaho-server-ee-10.2.0.0-222.zip` (Pentaho Server)
   - `paz-plugin-ee-10.2.0.0-222.zip` (Analyzer Plugin)
-  - `dock-maker-10.2.0.0-222-public.zip` (DockMaker Tool)
 - Extracts and prepares DockMaker for container building
 - Verifies file integrity and setup
 
@@ -445,7 +443,7 @@ After successful deployment, you **must** install your Pentaho license through t
 3. **Navigate to License Management:**
    - Go to **Administration** → **Licenses**
    - Click **Add License**
-   - Upload your `.pentaho_license` file
+   - Upload your `.pentaho_license` file or add your license server URL
    - Verify the license is accepted and shows valid dates
 
 4. **Restart Pentaho services** (if required):
@@ -455,33 +453,13 @@ After successful deployment, you **must** install your Pentaho license through t
    docker-compose restart pentahoServer
    ```
 
-**Important:** Without a valid license, Pentaho will run in trial mode with limited functionality.
+**Important:** Without a valid license, Pentaho will not run successfully.
 
 ## Troubleshooting
 
 ### Common Issues
 
-#### 1. "Range of CPUs" Error
-```
-Error: range of CPUs is from 0.01 to 2.00, as there are only 2 CPUs available
-```
-
-**Solution:** Script automatically adjusts CPU limits, but if error persists:
-```bash
-ssh -i ~/.ssh/your-key.pem ubuntu@<ec2-ip>
-cd ~/pentaho/dockmaker/dock-maker-10.2.0.0-222/generatedFiles
-# Check current CPU limit
-grep -A2 -B2 "cpus:" docker-compose.yml
-
-# If corrupted (e.g., "cpus: 1.5'1.5'"), fix manually:
-sed -i "s/cpus: .*/cpus: 1.5/g" docker-compose.yml
-
-# Restart containers
-docker-compose down
-docker-compose up -d
-```
-
-#### 2. "No space left on device"
+#### 1. "No space left on device"
 ```
 Error: write /var/lib/docker/...: no space left on device
 ```
@@ -494,7 +472,7 @@ echo '{"data-root": "/mnt/pentaho-data/docker"}' | sudo tee /etc/docker/daemon.j
 sudo service docker start
 ```
 
-#### 3. Cannot Connect to EC2
+#### 2. Cannot Connect to EC2
 ```
 Connection timeout or permission denied
 ```
@@ -508,7 +486,7 @@ aws ec2 describe-security-groups --group-names "pentaho-sg-test"
 chmod 400 ~/.ssh/your-key.pem
 ```
 
-#### 4. AWS Authentication Issues (HV AD Users)
+#### 3. AWS Authentication Issues (HV AD Users)
 ```
 Unable to locate credentials or InvalidUserID.NotFound
 ```
@@ -532,17 +510,11 @@ License file not found or invalid license in Pentaho interface
 **Solution:** 
 - Access Pentaho Administration Console: `http://your-server:8081/pentaho`
 - Navigate to Administration → Licenses
-- Upload your `.pentaho_license` file through the web interface
+- Upload your `.pentaho_license` file through the web interface or add the license server url
 - Verify the license is valid and not expired
 - **Note:** License installation is done manually through the web interface, not during automated deployment
 
-**Checklist:**
-- ✅ Instance is running (`aws ec2 describe-instances`)
-- ✅ Security group allows SSH from your IP
-- ✅ SSH key file exists and has correct permissions (`chmod 400`)
-- ✅ Using correct private IP address
-
-#### 4. Pentaho Not Responding
+#### 6. Pentaho Not Responding
 ```
 Containers start but Pentaho web interface not accessible
 ```
@@ -582,39 +554,39 @@ Individual scripts log to stdout/stderr and can be redirected:
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                         AWS VPC                             │
-│  ┌─────────────────────────────────────────────────────────┐ │
-│  │                    Public Subnet                        │ │
-│  │                                                         │ │
-│  │  ┌─────────────────────────────────────────────────────┐ │ │
-│  │  │               EC2 Instance                          │ │ │
-│  │  │            (t3.large/xlarge)                        │ │ │
-│  │  │                                                     │ │ │
-│  │  │  ┌─────────────────────────────────────────────────┐ │ │ │
-│  │  │  │              Docker Engine                      │ │ │ │
-│  │  │  │                                                 │ │ │ │
-│  │  │  │  ┌─────────────────┐  ┌─────────────────────┐   │ │ │ │
-│  │  │  │  │     Pentaho     │  │    PostgreSQL       │   │ │ │ │
-│  │  │  │  │     Server      │  │    Database         │   │ │ │ │
-│  │  │  │  │   Container     │  │    Container        │   │ │ │ │
-│  │  │  │  │                 │  │                     │   │ │ │ │
-│  │  │  │  │   Port 8080     │  │   Port 5432         │   │ │ │ │
-│  │  │  │  └─────────────────┘  └─────────────────────┘   │ │ │ │
-│  │  │  └─────────────────────────────────────────────────┘ │ │ │
-│  │  │                                                     │ │ │
-│  │  │  Root FS (8GB)           EBS Volume (50GB)          │ │ │
-│  │  │  /                       /mnt/pentaho-data          │ │ │
-│  │  │  - OS & Apps             - Docker Images/Volumes    │ │ │
-│  │  │  - System Files          - Pentaho Data             │ │ │
-│  │  └─────────────────────────────────────────────────────┘ │ │
-│  └─────────────────────────────────────────────────────────┘ │
+│  ┌─────────────────────────────────────────────────────────┐│
+│  │                    Public Subnet                        ││
+│  │                                                         ││
+│  │  ┌─────────────────────────────────────────────────────┐││
+│  │  │               EC2 Instance                          │││
+│  │  │            (t3.large/xlarge)                        │││
+│  │  │                                                     │││
+│  │  │  ┌─────────────────────────────────────────────────┐│││
+│  │  │  │              Docker Engine                      ││││
+│  │  │  │                                                 ││││
+│  │  │  │  ┌─────────────────┐  ┌─────────────────────┐   ││││
+│  │  │  │  │     Pentaho     │  │    PostgreSQL       │   ││││
+│  │  │  │  │     Server      │  │    Database         │   ││││
+│  │  │  │  │   Container     │  │    Container        │   ││││
+│  │  │  │  │                 │  │                     │   ││││
+│  │  │  │  │   Port 8080     │  │   Port 5432         │   ││││
+│  │  │  │  └─────────────────┘  └─────────────────────┘   ││││
+│  │  │  └─────────────────────────────────────────────────┘│││
+│  │  │                                                     │││
+│  │  │  Root FS (8GB)           EBS Volume (50GB)          │││
+│  │  │  /                       /mnt/pentaho-data          │││
+│  │  │  - OS & Apps             - Docker Images/Volumes    │││
+│  │  │  - System Files          - Pentaho Data             │││
+│  │  └─────────────────────────────────────────────────────┘││
+│  └─────────────────────────────────────────────────────────┘│
 └─────────────────────────────────────────────────────────────┘
 
          Security Group Rules:
-         ┌─────────────────────────────────┐
-         │ SSH (22)    - Your IP Only      │
+         ┌────────────────────────────────┐
+         │ SSH (22)    - Your IP Only     │
          │ HTTP (80)   - 0.0.0.0/0        │  
          │ Pentaho (8081) - 0.0.0.0/0     │
-         └─────────────────────────────────┘
+         └────────────────────────────────┘
 ```
 
 ### Container Architecture
@@ -623,45 +595,45 @@ Individual scripts log to stdout/stderr and can be redirected:
 ┌─────────────────────────────────────────────────────────────────────┐
 │                          Docker Network                             │
 │                                                                     │
-│  ┌─────────────────────────────────────────────────────────────────┐ │
-│  │                    Pentaho Server Container                     │ │
-│  │                                                                 │ │
-│  │  ┌─────────────────────────────────────────────────────────────┐ │ │
-│  │  │                   Apache Tomcat                             │ │ │
-│  │  │                                                             │ │ │
-│  │  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────┐  │ │ │
-│  │  │  │ Pentaho Server  │  │   Analyzer      │  │  Reporting  │  │ │ │
-│  │  │  │   Web App       │  │   Plugin        │  │   Engine    │  │ │ │
-│  │  │  └─────────────────┘  └─────────────────┘  └─────────────┘  │ │ │
-│  │  └─────────────────────────────────────────────────────────────┘ │ │
-│  │                                                                 │ │
-│  │  Port 8080 → EC2 Port 8081                                     │ │
-│  │  CPU: 1.5 cores, Memory: 4GB                                   │ │
-│  └─────────────────────────────────────────────────────────────────┘ │
+│  ┌─────────────────────────────────────────────────────────────────┐│
+│  │                    Pentaho Server Container                     ││
+│  │                                                                 ││
+│  │  ┌─────────────────────────────────────────────────────────────┐││
+│  │  │                   Apache Tomcat                             │││
+│  │  │                                                             │││
+│  │  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────┐  │││
+│  │  │  │ Pentaho Server  │  │   Analyzer      │  │  Reporting  │  │││
+│  │  │  │   Web App       │  │   Plugin        │  │   Engine    │  │││
+│  │  │  └─────────────────┘  └─────────────────┘  └─────────────┘  │││
+│  │  └─────────────────────────────────────────────────────────────┘││
+│  │                                                                 ││
+│  │  Port 8080 → EC2 Port 8081                                      ││
+│  │  CPU: 1.5 cores, Memory: 4GB                                    ││
+│  └─────────────────────────────────────────────────────────────────┘│
 │                                                                     │
-│  ┌─────────────────────────────────────────────────────────────────┐ │
-│  │                   PostgreSQL Container                          │ │
-│  │                                                                 │ │
-│  │  ┌─────────────────────────────────────────────────────────────┐ │ │
-│  │  │                PostgreSQL 15 Server                        │ │ │
-│  │  │                                                             │ │ │
-│  │  │  ┌─────────────────────────────────────────────────────────┐ │ │ │
-│  │  │  │                   Databases:                            │ │ │ │
-│  │  │  │   - hibernate (Pentaho Repository)                     │ │ │ │
-│  │  │  │   - quartz (Scheduling)                                 │ │ │ │
-│  │  │  │   - jackrabbit (Content Repository)                    │ │ │ │
-│  │  │  └─────────────────────────────────────────────────────────┘ │ │ │
-│  │  └─────────────────────────────────────────────────────────────┘ │ │
-│  │                                                                 │ │
-│  │  Port 5432 (Internal Only)                                     │ │
-│  │  Persistent Volume: /var/lib/postgresql/data                   │ │
-│  └─────────────────────────────────────────────────────────────────┘ │
+│  ┌─────────────────────────────────────────────────────────────────┐│
+│  │                   PostgreSQL Container                          ││
+│  │                                                                 ││
+│  │  ┌─────────────────────────────────────────────────────────────┐││
+│  │  │                PostgreSQL 15 Server                         │││
+│  │  │                                                             │││
+│  │  │  ┌─────────────────────────────────────────────────────────┐│││
+│  │  │  │                   Databases:                            ││││
+│  │  │  │   - hibernate (Pentaho Repository)                      ││││
+│  │  │  │   - quartz (Scheduling)                                 ││││
+│  │  │  │   - jackrabbit (Content Repository)                     ││││
+│  │  │  └─────────────────────────────────────────────────────────┘│││
+│  │  └─────────────────────────────────────────────────────────────┘││
+│  │                                                                 ││
+│  │  Port 5432 (Internal Only)                                      ││
+│  │  Persistent Volume: /var/lib/postgresql/data                    ││
+│  └─────────────────────────────────────────────────────────────────┘│
 └─────────────────────────────────────────────────────────────────────┘
 
          External Access:
          ┌─────────────────────────────────────┐
          │  SSH Tunnel: localhost:8081         │
-         │  Direct: <ec2-ip>:8081             │  
+         │  Direct: <ec2-ip>:8081              │  
          │  Login: admin/password              │
          └─────────────────────────────────────┘
 ```
@@ -702,10 +674,6 @@ Before submitting changes:
 
 ---
 
-## License
-
-This project is licensed under the MIT License.
-
 ## Support
 
 For issues and questions:
@@ -715,4 +683,3 @@ For issues and questions:
 
 ---
 
-**Happy Pentaho Analyzing! 🎯**
