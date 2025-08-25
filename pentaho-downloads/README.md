@@ -12,7 +12,7 @@ Before running the deployment, you must place the following files in this direct
 - **Size:** ~2.5GB
 - **Source:** [Pentaho Customer Support Portal](https://support.pentaho.com/)
 
-### 2. Pentaho Analyzer Plugin
+### 2. Pentaho Analyzer Plugin - Example Plugin Install
 - **Filename:** `paz-plugin-ee-10.2.0.0-222.zip`
 - **Description:** Interactive analysis and visualization plugin
 - **Size:** ~200MB
@@ -31,9 +31,9 @@ Before running the deployment, you must place the following files in this direct
 2. **Navigate to Downloads:** Go to the Downloads section and select version 10.2.0.0-222
 
 3. **Download Required Files:**
-   - Download `pentaho-server-ee-10.2.0.0-222.zip`
-   - Download `paz-plugin-ee-10.2.0.0-222.zip` 
    - Download `dock-maker-10.2.0.0-222-public.zip`
+   - Download `pentaho-server-ee-10.2.0.0-222.zip`
+   - Download plugins, e.g. `paz-plugin-ee-10.2.0.0-222.zip` 
 
 4. **Place Files:** Copy all three files to this directory
 

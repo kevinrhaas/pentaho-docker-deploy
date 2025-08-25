@@ -48,9 +48,9 @@ Before running the deployment, you need Pentaho dock maker, server and plugin in
 
 ```
 pentaho-downloads/
+├── dock-maker-10.2.0.0-222-public.zip
 ├── pentaho-server-ee-10.2.0.0-222.zip
-├── paz-plugin-ee-10.2.0.0-222.zip
-└── dock-maker-10.2.0.0-222-public.zip
+└── paz-plugin-ee-10.2.0.0-222.zip
 ```
 
 Download these from the [Pentaho Customer Support Portal](https://support.pentaho.com/).
